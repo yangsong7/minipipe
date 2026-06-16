@@ -1,0 +1,22 @@
+# Realistic single-node code SFT (7B-class, full finetune). Launch with:
+#   accelerate launch -m minpipe.cli sft --config configs/sft/code.yaml
+# (see scripts/ for FSDP/DeepSpeed accelerate configs)
+model: Qwen/Qwen2.5-7B
+dataset: ise-uiuc/Magicoder-Evol-Instruct-110K
+# Magicoder is instruction-style (no `messages` column) -> map two text columns:
+prompt_key: instruction
+response_key: response
+max_seq_length: 4096
+
+output_dir: experiments/sft-code-qwen7b
+epochs: 3
+lr: 1.0e-5
+warmup_ratio: 0.03
+weight_decay: 0.0
+per_device_batch_size: 1
+grad_accum: 16
+lr_scheduler: cosine
+bf16: true
+gradient_checkpointing: true
+logging_steps: 1
+save_steps: 500

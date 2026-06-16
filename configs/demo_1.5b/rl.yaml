@@ -1,0 +1,29 @@
+# Demo chain (3/3): GRPO with a verifiable code reward, starting from the SFT checkpoint.
+#   scripts/launch.sh rl configs/demo_1.5b/rl.yaml <ngpu>
+# 1.5B fits a GPU under DDP without LoRA; set use_lora:true if memory is tight.
+model: experiments/demo_1.5b/sft       # ← the SFT output
+dataset: google-research-datasets/mbpp
+dataset_split: train
+prompt_key: text
+answer_key: test_list
+reward: code
+system_prompt: "Write a single Python function that solves the problem. Return only the function in a ```python code block."
+
+num_generations: 8
+max_prompt_length: 512
+max_completion_length: 512
+temperature: 1.0
+
+beta: 0.04
+num_iterations: 1
+scale_rewards: true
+
+lr: 1.0e-6
+warmup_steps: 10
+max_steps: 300
+prompts_per_step: 8
+grad_accum: 1
+bf16: true
+gradient_checkpointing: true
+logging_steps: 1
+save_steps: 100

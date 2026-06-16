@@ -1,0 +1,17 @@
+# Tiny end-to-end smoke test: runs on CPU/MPS or a single small GPU in ~minutes.
+# Verifies the SFT loop wires up before committing real compute.
+model: HuggingFaceTB/SmolLM2-135M-Instruct
+dataset: trl-lib/Capybara          # small chat dataset with a `messages` column
+messages_key: messages
+max_seq_length: 1024
+max_samples: 64
+
+output_dir: experiments/sft-smoke
+epochs: 1
+lr: 2.0e-5
+per_device_batch_size: 1
+grad_accum: 4
+bf16: false                        # CPU/MPS-friendly
+gradient_checkpointing: false
+logging_steps: 1
+save_steps: 1000

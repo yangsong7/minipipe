@@ -1,0 +1,31 @@
+# GRPO on MBPP with a verifiable CODE reward (unit tests pass/fail).
+# Completes the single-domain story: CPT(code) -> SFT(code) -> GRPO(code) -> eval(code).
+#   python -m minpipe.cli rl --config configs/rl/grpo_code.yaml
+model: Qwen/Qwen2.5-7B-Instruct
+dataset: google-research-datasets/mbpp
+dataset_split: train
+prompt_key: text                 # the problem description
+answer_key: test_list            # list of asserts -> code reward joins + runs them
+reward: code
+system_prompt: "Write a single Python function that solves the problem. Return only the function in a ```python code block."
+
+num_generations: 8
+max_prompt_length: 512
+max_completion_length: 512
+temperature: 1.0
+
+beta: 0.04
+epsilon_low: 0.2
+epsilon_high: 0.2
+num_iterations: 1
+scale_rewards: true
+
+lr: 1.0e-6
+warmup_steps: 10
+max_steps: 500
+prompts_per_step: 8
+grad_accum: 1
+bf16: true
+gradient_checkpointing: true
+logging_steps: 1
+save_steps: 100

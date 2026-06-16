@@ -1,0 +1,29 @@
+# Tiny GRPO smoke test — verifies the rollout->score->update loop wires up.
+# Runs on a single small GPU (CPU works but is slow due to generation).
+model: HuggingFaceTB/SmolLM2-135M-Instruct
+dataset: openai/gsm8k
+dataset_config: main
+dataset_split: train
+prompt_key: question
+answer_key: answer
+reward: math
+system_prompt: "Solve step by step. Final answer in \\boxed{}."
+
+num_generations: 4
+max_prompt_length: 256
+max_completion_length: 256
+temperature: 1.0
+
+beta: 0.04
+num_iterations: 1
+scale_rewards: true
+
+lr: 1.0e-6
+warmup_steps: 2
+max_steps: 5
+prompts_per_step: 4
+bf16: false
+gradient_checkpointing: false
+logging_steps: 1
+save_steps: 1000
+max_samples: 64

@@ -1,0 +1,18 @@
+# Demo chain (2/3): SFT on code instructions, starting from the CPT checkpoint.
+#   scripts/launch.sh sft configs/demo_1.5b/sft.yaml <ngpu>
+model: experiments/demo_1.5b/cpt      # ← the CPT output (chain the stages)
+dataset: ise-uiuc/Magicoder-Evol-Instruct-110K
+prompt_key: instruction
+response_key: response
+max_seq_length: 2048
+
+output_dir: experiments/demo_1.5b/sft
+epochs: 3
+lr: 1.0e-5
+warmup_ratio: 0.03
+per_device_batch_size: 2
+grad_accum: 8
+bf16: true
+gradient_checkpointing: true
+logging_steps: 5
+save_steps: 500

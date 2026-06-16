@@ -1,0 +1,39 @@
+# GRPO on GSM8K, 7B with LoRA, scaled across GPUs with accelerate DDP. Launch:
+#   scripts/launch.sh rl configs/rl/grpo_math_7b_multigpu.yaml 8
+# DDP keeps a full replica per GPU; LoRA keeps it within 80GB and the reference model is the
+# base (adapter disabled) — no second full copy. prompts_per_step is PER GPU, so the global
+# batch is prompts_per_step * num_gpus.
+model: Qwen/Qwen2.5-7B-Instruct
+dataset: openai/gsm8k
+dataset_config: main
+dataset_split: train
+prompt_key: question
+answer_key: answer
+reward: math
+system_prompt: "Solve the problem step by step. Put the final answer in \\boxed{}."
+
+num_generations: 8
+max_prompt_length: 512
+max_completion_length: 1024
+temperature: 1.0
+
+beta: 0.04
+epsilon_low: 0.2
+epsilon_high: 0.2
+num_iterations: 1
+scale_rewards: true
+
+use_lora: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+
+lr: 1.0e-6
+warmup_steps: 10
+max_steps: 500
+prompts_per_step: 8        # per GPU
+grad_accum: 1
+bf16: true
+gradient_checkpointing: true
+logging_steps: 1
+save_steps: 100

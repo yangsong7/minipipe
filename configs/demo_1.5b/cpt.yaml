@@ -1,0 +1,27 @@
+# Demo chain (1/3): CPT on code, Qwen2.5-1.5B, token-budgeted.
+#   scripts/launch.sh cpt configs/demo_1.5b/cpt.yaml <ngpu>
+# Tip: run scripts/prepare_corpus.py first to materialize Stack-Edu to disk (faster than
+# fetching on-the-fly), then point `dataset` at that dir. For a quick demo without the fetch,
+# use the inline the-stack-smol fallback (commented).
+model: Qwen/Qwen2.5-1.5B
+dataset: HuggingFaceTB/stack-edu
+dataset_config: Python
+text_key: text
+max_seq_length: 2048
+
+target_tokens: 200000000      # ~200M tokens (~0.13 tok/param). Bump to ~750M for stronger adaptation.
+output_dir: experiments/demo_1.5b/cpt
+lr: 5.0e-5
+warmup_ratio: 0.01
+weight_decay: 0.1
+per_device_batch_size: 2
+grad_accum: 8
+bf16: true
+gradient_checkpointing: true
+logging_steps: 5
+save_steps: 200
+
+# --- inline-text fallback: ungated Python code, no SWH fetch (recommended for a quick demo) ---
+# dataset: codeparrot/codeparrot-clean-valid
+# dataset_config: null
+# text_key: content

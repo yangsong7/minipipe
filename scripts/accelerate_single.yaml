@@ -1,0 +1,7 @@
+# Single-GPU (or CPU) config — no sharding. Used for smoke tests and RL.
+compute_environment: LOCAL_MACHINE
+distributed_type: "NO"
+mixed_precision: bf16
+num_machines: 1
+num_processes: 1
+use_cpu: false

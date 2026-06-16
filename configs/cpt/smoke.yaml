@@ -1,0 +1,16 @@
+# Tiny CPT smoke test — runs on CPU/MPS or a single small GPU in minutes.
+model: HuggingFaceTB/SmolLM2-135M
+dataset: roneneldan/TinyStories     # small plain-text corpus with a `text` column
+text_key: text
+max_seq_length: 512
+max_samples: 256
+
+output_dir: experiments/cpt-smoke
+epochs: 1
+lr: 1.0e-4
+per_device_batch_size: 2
+grad_accum: 4
+bf16: false
+gradient_checkpointing: false
+logging_steps: 1
+save_steps: 1000

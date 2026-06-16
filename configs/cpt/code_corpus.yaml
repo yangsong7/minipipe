@@ -1,0 +1,29 @@
+# Continued pretraining on CODE (chosen specialty domain) via Stack-Edu.
+#
+# NOTE: Stack-Edu rows hold Software Heritage IDs (blob_id), NOT code text. Phase 2 adds a
+# materialization step (minpipe/data/stack_edu.py) that fetches content from SWH S3 into a
+# `text` column. Until that lands, use the inline-text fallback below for quick runs.
+#   accelerate launch -m minpipe.cli cpt --config configs/cpt/code_corpus.yaml
+model: Qwen/Qwen2.5-7B
+dataset: HuggingFaceTB/stack-edu    # 125B tok, 15 langs; educational slice of The Stack v2
+dataset_config: Python              # one of: C CSharp Cpp Go Java JavaScript Markdown PHP Python Ruby Rust SQL Shell Swift TypeScript
+text_key: text                      # produced by the SWH content-fetch step (Phase 2)
+max_seq_length: 4096
+
+# --- inline-text fallback (works today, no SWH fetch) ---
+# dataset: bigcode/the-stack-smol
+# dataset_config: data/python
+# text_key: content
+
+output_dir: experiments/cpt-code-qwen7b
+epochs: 1
+lr: 5.0e-5
+warmup_ratio: 0.01
+weight_decay: 0.1
+per_device_batch_size: 1
+grad_accum: 16
+lr_scheduler: cosine
+bf16: true
+gradient_checkpointing: true
+logging_steps: 1
+save_steps: 500

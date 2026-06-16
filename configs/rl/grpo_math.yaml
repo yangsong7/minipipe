@@ -1,0 +1,39 @@
+# GRPO on GSM8K with a verifiable math reward. Single node; launch with:
+#   accelerate launch -m minpipe.cli rl --config configs/rl/grpo_math.yaml
+# (or `python -m minpipe.cli rl ...` for single GPU)
+model: Qwen/Qwen2.5-7B-Instruct
+dataset: openai/gsm8k
+dataset_config: main
+dataset_split: train
+prompt_key: question
+answer_key: answer            # GSM8K answers end with "#### <n>" -> reward extracts it
+reward: math
+system_prompt: "Solve the problem step by step. Put the final answer in \\boxed{}."
+
+num_generations: 8
+max_prompt_length: 512
+max_completion_length: 1024
+temperature: 1.0
+top_p: 1.0
+
+beta: 0.04
+epsilon_low: 0.2
+epsilon_high: 0.2
+num_iterations: 1
+scale_rewards: true
+
+# Faster rollouts via colocated vLLM (~3-5x). Needs vllm installed (see requirements.txt).
+# Lower gpu_memory_utilization if the training model OOMs sharing the GPU.
+use_vllm: false
+vllm_gpu_memory_utilization: 0.3
+vllm_dtype: bfloat16
+
+lr: 1.0e-6
+warmup_steps: 10
+max_steps: 500
+prompts_per_step: 8
+grad_accum: 1
+bf16: true
+gradient_checkpointing: true
+logging_steps: 1
+save_steps: 100

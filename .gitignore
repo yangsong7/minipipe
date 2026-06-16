@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Reference repos — large & third-party; reconstruct with scripts/clone_vendors.sh
+vendor/
+
+# Training outputs, checkpoints, logs
+experiments/
+runs/
+wandb/
+*.log
+
+# HF / datasets caches and raw shards
+.cache/
+hf_cache/
+*.arrow
+
+# Generated per-run configs (written by scripts/run_demo_chain.sh)
+configs/run/
+
+# Editor / OS / local tooling
+.DS_Store
+.idea/
+.vscode/
+.claude/
