@@ -42,12 +42,17 @@ def completion_logps(model, seq, attn, prompt_len):
     """Per-token log-probs for the completion portion of `seq`. Returns (B, comp_len).
 
     logits[i] predicts token i+1, so predictions for completion tokens (indices
-    >= prompt_len) come from logits[prompt_len-1 : -1].
+    >= prompt_len) come from logits[prompt_len-1 : -1]. We ask the model for only the
+    last comp_len+1 positions' logits (`logits_to_keep`): full-sequence full-vocab
+    logits are (B, T, ~150k) — several GiB per forward and the main OOM source.
     """
     import torch.nn.functional as F
 
-    logits = model(input_ids=seq, attention_mask=attn).logits
-    logits = logits[:, prompt_len - 1 : -1, :]          # (B, comp_len, V)
+    comp_len = seq.shape[1] - prompt_len
+    logits = model(input_ids=seq, attention_mask=attn, logits_to_keep=comp_len + 1).logits
+    if logits.shape[1] == seq.shape[1]:                  # model ignored logits_to_keep
+        logits = logits[:, prompt_len - 1 :, :]
+    logits = logits[:, :-1, :]                           # (B, comp_len, V)
     targets = seq[:, prompt_len:]                        # (B, comp_len)
     logps = F.log_softmax(logits, dim=-1)
     return logps.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
@@ -76,6 +81,16 @@ def run(config_path: str):
     )
 
     cfg = GRPOConfig.from_yaml(config_path)
+    if cfg.use_vllm and cfg.use_lora:
+        raise ValueError(
+            "use_vllm + use_lora is not supported: the weight-sync pushes a PEFT state_dict "
+            "(lora_A/B, base_model.* keys) that vLLM cannot load. Disable one of them."
+        )
+    if cfg.grad_accum > 1 and cfg.num_iterations > 1:
+        raise ValueError(
+            "grad_accum > 1 with num_iterations > 1 silently degenerates: no optimizer step "
+            "happens between inner iterations, so they just scale the gradient. Use one or the other."
+        )
     accelerator = Accelerator()
     device = accelerator.device
     # different seed per process so each rank samples different prompts (data parallel)
@@ -83,7 +98,10 @@ def run(config_path: str):
     rng = random.Random(cfg.seed + accelerator.process_index)
     dtype = torch.bfloat16 if cfg.bf16 else torch.float32
 
-    tok = AutoTokenizer.from_pretrained(cfg.model, padding_side="left")
+    # left padding: batched generation continues from each prompt's last real token.
+    # left truncation: over-long prompts lose their HEAD, never the tail with the latest
+    # content + the assistant generation header (right-truncation silently breaks rollouts).
+    tok = AutoTokenizer.from_pretrained(cfg.model, padding_side="left", truncation_side="left")
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
 
@@ -220,12 +238,18 @@ def run(config_path: str):
         if cfg.save_steps and (step + 1) % cfg.save_steps == 0:
             _save(accelerator, policy, tok, f"{cfg.output_dir}/step-{step + 1}")
 
-    _save(accelerator, policy, tok, cfg.output_dir)
+    # Final save merges LoRA into the base so the checkpoint is self-contained (loadable by
+    # plain AutoModelForCausalLM anywhere). Intermediate saves stay adapter-only: merging
+    # mutates the base weights, which would corrupt continued training.
+    _save(accelerator, policy, tok, cfg.output_dir, merge_lora=True)
     accelerator.print(f"[minpipe.grpo] done → {cfg.output_dir}")
 
 
-def _save(accelerator, policy, tok, path):
+def _save(accelerator, policy, tok, path, merge_lora=False):
     accelerator.wait_for_everyone()
     if accelerator.is_main_process:
-        accelerator.unwrap_model(policy).save_pretrained(path)
+        unwrapped = accelerator.unwrap_model(policy)
+        if merge_lora and hasattr(unwrapped, "merge_and_unload"):
+            unwrapped = unwrapped.merge_and_unload()
+        unwrapped.save_pretrained(path)
         tok.save_pretrained(path)

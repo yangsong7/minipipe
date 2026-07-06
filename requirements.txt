@@ -1,7 +1,7 @@
 # Core training deps. Use a Python 3.10–3.11 venv (NOT 3.14 — torch/vllm lag).
 # See scripts/setup_env.sh.
 torch>=2.4
-transformers>=4.45
+transformers>=4.49  # >=4.49 for `logits_to_keep` (GRPO memory); validated on 5.x
 datasets>=2.20
 accelerate>=0.34
 peft>=0.12          # LoRA (opt-in)

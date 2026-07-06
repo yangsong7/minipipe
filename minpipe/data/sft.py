@@ -3,7 +3,7 @@
 Distilled from open-instruct's `mask_labels`
 (vendor/open-instruct/open_instruct/dataset_transformation.py:1112).
 
-Design choice: the masking core (`mask_completion_only`) is **torch-free** — it works
+Design choice: the masking core (`encode_example`) is **torch-free** — it works
 on plain Python int lists so it can be unit-tested without a GPU/torch install. The
 collator (which needs torch) lives at the bottom and is imported lazily.
 """
@@ -110,18 +110,34 @@ def to_messages(row, cfg) -> list[dict[str, str]]:
     return msgs
 
 
-def build_sft_dataset(cfg, tokenizer):
-    """Load an HF dataset and map it to {input_ids, labels}."""
-    from datasets import load_dataset
+def has_trainable_tokens(labels: list[int]) -> bool:
+    """True if at least one label position contributes to the loss."""
+    return any(l != IGNORE_INDEX for l in labels)
 
-    ds = load_dataset(cfg.dataset, cfg.dataset_config, split=cfg.dataset_split)
+
+def build_sft_dataset(cfg, tokenizer):
+    """Load an HF dataset and map it to {input_ids, labels}.
+
+    Rows whose labels are ALL -100 (the assistant reply was truncated away by
+    max_seq_length) are dropped: a fully-masked micro-batch has zero valid loss tokens,
+    which yields a NaN loss that permanently poisons training.
+    """
+    from minpipe.data import load_any
+
+    ds = load_any(cfg.dataset, cfg.dataset_config, cfg.dataset_split)
     if cfg.max_samples:
         ds = ds.select(range(min(cfg.max_samples, len(ds))))
 
     def _map(row):
         return encode_example(to_messages(row, cfg), tokenizer, cfg.max_seq_length)
 
-    return ds.map(_map, remove_columns=ds.column_names, desc="tokenizing")
+    ds = ds.map(_map, remove_columns=ds.column_names, desc="tokenizing")
+    before = len(ds)
+    ds = ds.filter(lambda r: has_trainable_tokens(r["labels"]), desc="dropping fully-masked")
+    if len(ds) < before:
+        print(f"[sft] dropped {before - len(ds)} fully-masked examples "
+              f"(assistant reply beyond max_seq_length={cfg.max_seq_length})")
+    return ds
 
 
 class SFTCollator:

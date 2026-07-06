@@ -1,8 +1,7 @@
-"""Unified CLI: `minpipe {cpt,sft,rl,eval} --config ...`.
+"""Unified CLI: `minpipe {cpt,sft,rl,eval} ...`.
 
-The subcommands dispatch into minpipe.train / minpipe.eval. Training loops are being
-distilled from the vendored repos (see DISTILL_MAP.md); stubs raise NotImplementedError
-until landed.
+cpt/sft/rl take a YAML config (see configs/); eval takes --bench/--model plus optional
+perplexity and leaderboard flags. Subcommands dispatch into minpipe.train / minpipe.eval.
 """
 import argparse
 import sys
@@ -35,16 +34,18 @@ def main(argv=None):
 
     args = p.parse_args(argv)
 
+    # Always return an int/None exit status: returning any other object makes
+    # `sys.exit(main())` report failure (exit code 1) even on success.
     if args.cmd == "cpt":
         from minpipe.train import cpt
-        return cpt.run(args.config)
-    if args.cmd == "sft":
+        cpt.run(args.config)
+    elif args.cmd == "sft":
         from minpipe.train import sft
-        return sft.run(args.config)
-    if args.cmd == "rl":
+        sft.run(args.config)
+    elif args.cmd == "rl":
         from minpipe.train import grpo
-        return grpo.run(args.config)
-    if args.cmd == "eval":
+        grpo.run(args.config)
+    elif args.cmd == "eval":
         from minpipe.eval import runner
         results = runner.run(
             args.bench.split(","), args.model,
@@ -59,7 +60,7 @@ def main(argv=None):
             leaderboard.record(results, args.model, stage=args.stage, store=args.record,
                                settings=settings, run_name=args.run_name)
             print(f"[eval] recorded to {args.record}")
-        return results
+    return 0
 
 
 if __name__ == "__main__":

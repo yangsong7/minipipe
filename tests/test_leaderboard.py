@@ -33,6 +33,9 @@ def test_record_then_load_roundtrip():
         assert len(rows) == 2
         assert rows[0]["stage"] == "sft" and rows[0]["humaneval"] == 0.30
         assert rows[1]["ppl"] == 2.9
+        # per-bench sample counts (no ambiguous shared "n")
+        assert rows[0]["humaneval_n"] == 100 and rows[0]["mbpp_n"] == 100
+        assert rows[1]["ppl_n"] == 5000 and "n" not in rows[1]
 
 
 def test_primary_score_is_code_mean():

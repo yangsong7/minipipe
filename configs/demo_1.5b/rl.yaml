@@ -7,6 +7,8 @@ dataset_split: train
 prompt_key: text
 answer_key: test_list
 reward: code
+tests_in_prompt: true     # REQUIRED for MBPP: the function name/contract only exists in the
+                          # tests; without this the reward stays 0 (cold start) and RL learns nothing
 system_prompt: "Write a single Python function that solves the problem. Return only the function in a ```python code block."
 
 num_generations: 8

@@ -79,6 +79,13 @@ def run(config_path: str):
         data_collator=collator,
     )
     trainer.train()
-    trainer.save_model(cfg.output_dir)
+    if cfg.use_lora:
+        # Merge the adapter into the base so the checkpoint is self-contained (loadable by
+        # plain AutoModelForCausalLM without peft or the original base path). Training is
+        # over, so mutating the base weights is safe here.
+        model = trainer.accelerator.unwrap_model(trainer.model).merge_and_unload()
+        model.save_pretrained(cfg.output_dir)
+    else:
+        trainer.save_model(cfg.output_dir)
     tokenizer.save_pretrained(cfg.output_dir)
     print(f"[minpipe.sft] done → {cfg.output_dir}")

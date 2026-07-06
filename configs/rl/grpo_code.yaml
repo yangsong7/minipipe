@@ -7,6 +7,8 @@ dataset_split: train
 prompt_key: text                 # the problem description
 answer_key: test_list            # list of asserts -> code reward joins + runs them
 reward: code
+tests_in_prompt: true            # REQUIRED for MBPP: the expected function name only exists in
+                                 # the tests; without this reward stays 0 and RL learns nothing
 system_prompt: "Write a single Python function that solves the problem. Return only the function in a ```python code block."
 
 num_generations: 8

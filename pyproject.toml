@@ -11,7 +11,7 @@ license = {text = "MIT"}
 requires-python = ">=3.10"
 dependencies = [
     "torch>=2.4",
-    "transformers>=4.45",
+    "transformers>=4.49",
     "datasets>=2.20",
     "accelerate>=0.34",
     "peft>=0.12",

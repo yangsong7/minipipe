@@ -8,9 +8,9 @@ from __future__ import annotations
 
 
 def build_prompt_dataset(cfg, tokenizer) -> list[dict]:
-    from datasets import load_dataset
+    from minpipe.data import load_any
 
-    ds = load_dataset(cfg.dataset, cfg.dataset_config, split=cfg.dataset_split)
+    ds = load_any(cfg.dataset, cfg.dataset_config, cfg.dataset_split)
     if cfg.max_samples:
         ds = ds.select(range(min(cfg.max_samples, len(ds))))
 

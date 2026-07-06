@@ -28,24 +28,15 @@ def pack_token_lists(token_lists: Iterable[list[int]], block_size: int) -> list[
     return blocks
 
 
-def _load_any(dataset: str, config: str | None, split: str):
-    """Load from the Hub, or from a local save_to_disk directory (offline-prepared corpus)."""
-    import os
-
-    from datasets import load_dataset, load_from_disk
-
-    if os.path.isdir(dataset) and os.path.exists(os.path.join(dataset, "dataset_info.json")):
-        return load_from_disk(dataset)
-    return load_dataset(dataset, config, split=split)
-
-
 def build_cpt_dataset(cfg, tokenizer):
     """Load a text dataset, tokenize, and pack into fixed-length LM blocks.
 
     Transparently materializes Stack-Edu / Stack-v2 (blob_id-only) datasets by fetching
     file contents from SoftwareHeritage — see minpipe/data/stack_edu.py.
     """
-    ds = _load_any(cfg.dataset, cfg.dataset_config, cfg.dataset_split)
+    from minpipe.data import load_any
+
+    ds = load_any(cfg.dataset, cfg.dataset_config, cfg.dataset_split)
     if cfg.max_samples:
         ds = ds.select(range(min(cfg.max_samples, len(ds))))
 

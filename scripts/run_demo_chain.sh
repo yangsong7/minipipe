@@ -58,6 +58,7 @@ dataset_split: train
 prompt_key: text
 answer_key: test_list
 reward: code
+tests_in_prompt: true
 system_prompt: "Write a single self-contained Python function that solves the problem."
 num_generations: 6
 max_prompt_length: 512

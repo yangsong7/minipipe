@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from minpipe.data.sft import IGNORE_INDEX, encode_example
+from minpipe.data.sft import IGNORE_INDEX, encode_example, has_trainable_tokens
 
 
 class FakeTokenizer:
@@ -78,6 +78,22 @@ def test_labels_align_with_input_length():
     ]
     out = encode_example(msgs, tok)
     assert len(out["input_ids"]) == len(out["labels"])
+
+
+def test_truncated_reply_is_fully_masked_and_detectable():
+    # max_seq_length cuts the sequence before the assistant reply -> all labels -100.
+    # build_sft_dataset drops such rows via has_trainable_tokens (NaN-loss guard).
+    tok = FakeTokenizer()
+    msgs = [
+        {"role": "user", "content": "one two three four five"},   # 6 tokens with header
+        {"role": "assistant", "content": "answer"},
+    ]
+    out = encode_example(msgs, tok, max_seq_length=4)              # reply beyond the cut
+    assert all(l == IGNORE_INDEX for l in out["labels"])
+    assert not has_trainable_tokens(out["labels"])
+    # and a healthy example is kept
+    ok = encode_example(msgs, tok)
+    assert has_trainable_tokens(ok["labels"])
 
 
 if __name__ == "__main__":

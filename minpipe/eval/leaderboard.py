@@ -33,7 +33,7 @@ def record(results: dict, model: str, stage: str = "", store: str = DEFAULT_STOR
     }
     for bench, (score, n, _metric) in results.items():
         row[bench] = round(float(score), 4)
-        row["n"] = n
+        row[f"{bench}_n"] = n           # per-bench sample count (ppl reports tokens)
     os.makedirs(os.path.dirname(store) or ".", exist_ok=True)
     with open(store, "a") as f:
         f.write(json.dumps(row) + "\n")

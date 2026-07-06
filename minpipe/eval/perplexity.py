@@ -17,11 +17,11 @@ def compute_perplexity(model, tok, dataset, text_key="text", dataset_config=None
                        split="train", block_size=1024, max_samples=200, batch_size=8,
                        device="cpu"):
     import torch
-    from datasets import load_dataset
 
+    from minpipe.data import load_any
     from minpipe.data.cpt import pack_token_lists
 
-    ds = load_dataset(dataset, dataset_config, split=split)
+    ds = load_any(dataset, dataset_config, split)
     if max_samples:
         ds = ds.select(range(min(max_samples, len(ds))))
 
